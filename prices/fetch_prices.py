@@ -2,7 +2,7 @@
 """
 aktier — pris-hämtare (Avanza + Frankfurter, ingen Yahoo).
 
-Aktier  -> Avanza market-guide/stock/{id} (kurs) + price-chart/stock/{id} (historik)
+Aktier  -> Avanza market-guide/stock/{id}/quote (kurs) + price-chart/stock/{id} (historik)
 Fonder  -> Avanza fund-reference/reference/{id} (NAV) + fund-guide/chart (historik)
 Valuta  -> Frankfurter (ECB-dagskurser, ingen nyckel)
 Skriver till Supabase-schemat 'aktier': prices, quotes, fx_rates.
@@ -42,7 +42,7 @@ BACKFILL     = os.environ.get("BACKFILL", "false").lower() == "true"
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
                     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"}
 
-AV_STOCK      = "https://www.avanza.se/_api/market-guide/stock/{id}"
+AV_STOCK      = "https://www.avanza.se/_api/market-guide/stock/{id}/quote"
 AV_STOCK_CH   = "https://www.avanza.se/_api/price-chart/stock/{id}"
 AV_FUND       = "https://www.avanza.se/_api/fund-reference/reference/{id}"
 AV_FUND_CH    = "https://www.avanza.se/_api/fund-guide/chart/{id}/{period}"
@@ -148,11 +148,16 @@ def wilder_rsi(closes, period=14):
 def avanza_stock_quote(oid):
     r = requests.get(AV_STOCK.format(id=oid), headers=UA, timeout=30)
     r.raise_for_status()
-    q = r.json().get("quote") or {}
+    # /quote svarar med kursfälten direkt på toppnivå (gamla /stock/{id} hade
+    # dem under "quote" men togs bort av Avanza 2026-12-10).
+    q = r.json() or {}
     last = q.get("last")
+    change = q.get("change")
     chg = q.get("changePercent")
     prev = None
-    if last is not None and chg is not None:
+    if last is not None and change is not None:
+        prev = round(last - change, 4)
+    elif last is not None and chg is not None:
         prev = round(last / (1 + chg / 100.0), 4)
     return last, prev
 
