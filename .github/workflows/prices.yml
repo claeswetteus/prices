@@ -6,8 +6,8 @@ on:
   #   - var 5:e minut vardagar 9:00–21:55  (*/5 9-21 * * 1-5)
   #     = Stockholmsbörsen + USA-börserna (15:30–22:00, 14:30–21:00 när
   #       sommartidsbytet skiljer mellan USA och Europa)
-  #   - en gång i timmen övrig tid          (0 0-8,18-23 * * *) – 22:00/23:00
-  #     fångar USA:s stängningskurs
+  #   - en gång i timmen dygnet runt, alla dagar (0 * * * *) – fångar USA:s
+  #     stängningskurs 22:00/23:00 och håller kurserna färska även på helger
   workflow_dispatch:
     inputs:
       backfill:
